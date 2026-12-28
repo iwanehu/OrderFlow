@@ -18,8 +18,7 @@ import com.orderflow.products.dto.ProductRequest;
 import com.orderflow.products.dto.ProductResponse;
 import com.orderflow.products.service.ProductService;
 import org.springframework.http.HttpStatus;
-import org.springframework.web.bind.annotation.ResponseStatus;
-
+import com.orderflow.products.dto.ProductUpdateRequest;
 import jakarta.validation.Valid;
 
 
@@ -59,13 +58,15 @@ public class ProductController {
     }
 
 
-    @PutMapping("/{id}")
-    public ProductResponse update(
+  
+@PutMapping("/{id}")
+public ProductResponse update(
         @PathVariable Long id,
-        @Valid @RequestBody ProductRequest request
-    ){
-        return service.update(id, request);
+        @Valid @RequestBody ProductUpdateRequest request
+) {
+    return service.update(id, request);
 }
+
 
 @DeleteMapping("/{id}")
 @ResponseStatus(HttpStatus.NO_CONTENT)
