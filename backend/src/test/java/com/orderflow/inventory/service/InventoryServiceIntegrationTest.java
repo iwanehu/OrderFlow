@@ -6,13 +6,18 @@ import com.orderflow.inventory.dto.InventoryMovementResponse;
 import com.orderflow.inventory.repository.InventoryMovementRepository;
 import com.orderflow.products.entity.Product;
 import com.orderflow.products.repository.ProductRepository;
+import com.orderflow.products.dto.ProductRequest;
+import com.orderflow.products.service.ProductService;
+
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
-import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.http.MediaType;
 
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
@@ -23,8 +28,11 @@ import java.util.List;
 import java.math.BigDecimal;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @SpringBootTest
+@AutoConfigureMockMvc
 @Testcontainers
 class InventoryServiceIntegrationTest {
 
@@ -41,6 +49,12 @@ class InventoryServiceIntegrationTest {
 
     @Autowired
     private InventoryMovementRepository movementRepository;
+
+    @Autowired
+private ProductService productService;
+
+@Autowired
+private MockMvc mockMvc;
 
     private Product createProduct(int stock) {
         Product product = new Product(
@@ -227,5 +241,75 @@ void shouldPreventOversellingWhenRequestsAreConcurrent()
         executor.shutdownNow();
     }
 }
+
+
+
+@Test
+void shouldRegisterInitialStockWhenCreatingProduct() {
+
+    ProductRequest request = new ProductRequest(
+            "Monitor 27 pulgadas",
+            "Monitor para oficina",
+            new BigDecimal("199.99"),
+            8
+    );
+
+    var response = productService.create(request);
+
+    var movements = inventoryService.history(response.id());
+
+    assertEquals(1, movements.size());
+    assertEquals(8, movements.get(0).quantityChange());
+    assertEquals(8, movements.get(0).stockAfter());
+    assertEquals("INITIAL_STOCK", movements.get(0).reason());
+}
+
+@Test
+void shouldNotRegisterMovementWhenInitialStockIsZero() {
+
+    ProductRequest request = new ProductRequest(
+            "Ratón inalámbrico",
+            "Ratón para oficina",
+            new BigDecimal("29.99"),
+            0
+    );
+
+    var response = productService.create(request);
+
+    assertEquals(0, response.stock());
+
+    assertTrue(
+            inventoryService.history(response.id()).isEmpty()
+    );
+}
+
+@Test
+void shouldRejectStockFieldInProductUpdate() throws Exception {
+
+    Product product = createProduct(12);
+
+    String json = """
+            {
+                "name": "Teclado Gaming Pro",
+                "description": "Intento de modificar inventario",
+                "price": 99.99,
+                "stock": 999
+            }
+            """;
+
+    mockMvc.perform(
+            put("/api/products/{id}", product.getId())
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(json)
+    ).andExpect(status().isBadRequest());
+
+    Product updated = productRepository
+            .findById(product.getId())
+            .orElseThrow();
+
+    assertEquals(12, updated.getStock());
+    assertEquals("Teclado de prueba", updated.getName());
+}
+
 
 }

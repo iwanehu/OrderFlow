@@ -6,6 +6,7 @@ import com.orderflow.products.dto.ProductResponse;
 import com.orderflow.products.entity.Product;
 import com.orderflow.products.mapper.ProductMapper;
 import com.orderflow.products.repository.ProductRepository;
+import com.orderflow.inventory.repository.InventoryMovementRepository;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -23,6 +24,7 @@ import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.*;
 
 import com.orderflow.products.dto.ProductUpdateRequest;
@@ -33,6 +35,9 @@ class ProductServiceTest {
     @Mock
     private ProductRepository repository;
 
+    @Mock
+private InventoryMovementRepository movementRepository;
+
     private ProductService service;
 
     private ProductRequest request;
@@ -41,8 +46,11 @@ class ProductServiceTest {
     void setUp() {
         ProductMapper mapper = new ProductMapper();
 
-        service = new ProductService(repository, mapper);
-
+service = new ProductService(
+        repository,
+        mapper,
+        movementRepository
+);
         request = new ProductRequest(
                 "Teclado mecánico",
                 "Teclado RGB",
@@ -51,20 +59,34 @@ class ProductServiceTest {
         );
     }
 
-    @Test
-    void shouldCreateProduct() {
+ 
 
-        when(repository.save(any(Product.class)))
-                .thenAnswer(invocation -> invocation.getArgument(0));
+@Test
+void shouldCreateProduct() {
 
-        ProductResponse response = service.create(request);
+    when(repository.save(any(Product.class)))
+            .thenAnswer(invocation -> invocation.getArgument(0));
 
-        assertEquals("Teclado mecánico", response.name());
-        assertEquals("89.99", response.price());
-        assertEquals(15, response.stock());
+    ProductResponse response = service.create(request);
 
-        verify(repository, times(1)).save(any(Product.class));
-    }
+    // Verificar datos del producto
+    assertEquals("Teclado mecánico", response.name());
+    assertEquals("89.99", response.price());
+    assertEquals(15, response.stock());
+
+    // Verificar que se guarda el producto
+    verify(repository, times(1))
+            .save(any(Product.class));
+
+    // Verificar que se registra el stock inicial
+    verify(movementRepository, times(1))
+            .save(argThat(movement ->
+                    movement.getQuantityChange() == 15
+                    && movement.getStockAfter() == 15
+                    && "INITIAL_STOCK".equals(movement.getReason())
+            ));
+}
+
 
     @Test
     void shouldReturnEmptyProductList() {

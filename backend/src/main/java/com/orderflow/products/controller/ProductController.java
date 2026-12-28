@@ -18,7 +18,6 @@ import com.orderflow.products.dto.ProductRequest;
 import com.orderflow.products.dto.ProductResponse;
 import com.orderflow.products.service.ProductService;
 import org.springframework.http.HttpStatus;
-import org.springframework.web.bind.annotation.ResponseStatus;
 import com.orderflow.products.dto.ProductUpdateRequest;
 import jakarta.validation.Valid;
 
