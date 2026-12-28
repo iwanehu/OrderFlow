@@ -25,6 +25,8 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
+import com.orderflow.products.dto.ProductUpdateRequest;
+
 @ExtendWith(MockitoExtension.class)
 class ProductServiceTest {
 
@@ -93,6 +95,7 @@ class ProductServiceTest {
     }
 
 
+
 @Test
 void shouldUpdateProduct() {
     Product product = new Product(
@@ -108,16 +111,27 @@ void shouldUpdateProduct() {
     when(repository.save(any(Product.class)))
             .thenAnswer(invocation -> invocation.getArgument(0));
 
-    ProductResponse response = service.update(1L, request);
+    ProductUpdateRequest updateRequest =
+            new ProductUpdateRequest(
+                    "Teclado mecánico",
+                    "Teclado RGB",
+                    new BigDecimal("89.99")
+            );
+
+    ProductResponse response =
+            service.update(1L, updateRequest);
 
     assertEquals("Teclado mecánico", response.name());
     assertEquals("Teclado RGB", response.description());
     assertEquals("89.99", response.price());
-    assertEquals(15, response.stock());
+
+    // El stock original debe conservarse.
+    assertEquals(5, response.stock());
 
     verify(repository).findById(1L);
     verify(repository).save(product);
 }
+
 
 @Test
 void shouldDeleteProduct() {

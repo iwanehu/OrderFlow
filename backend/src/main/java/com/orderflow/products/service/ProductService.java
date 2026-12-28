@@ -12,7 +12,7 @@ import com.orderflow.products.dto.ProductResponse;
 import com.orderflow.products.entity.Product;
 import com.orderflow.products.mapper.ProductMapper;
 import com.orderflow.products.repository.ProductRepository;
-
+import com.orderflow.products.dto.ProductUpdateRequest;;
 
 @Service
 @Transactional(
@@ -54,19 +54,21 @@ public class ProductService {
         
     }
 
-    @Transactional
-    public ProductResponse update(Long id, ProductRequest request){
-        Product product = findProduct(id);
+ 
+@Transactional
+public ProductResponse update(
+        Long id,
+        ProductUpdateRequest request
+) {
+    Product product = findProduct(id);
 
-        product.setName(request.name());
-        product.setDescription(request.description());
-        product.setPrice(request.price());
-        product.setStock(request.stock());
+    product.setName(request.name());
+    product.setDescription(request.description());
+    product.setPrice(request.price());
 
-        return mapper.toResponse(repository.save(product));
-
-    
+    return mapper.toResponse(repository.save(product));
 }
+
 
 
 @Transactional
